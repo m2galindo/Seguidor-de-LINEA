@@ -1,0 +1,147 @@
+// SENSORES
+const int SENSOR_IZQ = 18;
+const int SENSOR_DER = 19;
+
+// MOTOR A - IZQUIERDO
+const int PWMA = 14;
+const int AIN1 = 25;
+const int AIN2 = 26;
+
+// MOTOR B - DERECHO
+const int PWMB = 13;
+const int BIN1 = 33;
+const int BIN2 = 32;
+
+// STANDBY
+const int STBY = 23;
+
+// CONFIGURACION DE SENSORES
+// LOW = detecta linea negra
+const int SENSOR_EN_LINEA = LOW;
+
+// VELOCIDADES
+const int VELOCIDAD = 120;
+const int VELOCIDAD_GIRO = 75;
+
+// CONFIGURACION PWM ESP32
+const int FRECUENCIA_PWM = 1000;
+const int RESOLUCION_PWM = 8;
+
+void setup() {
+
+  // Sensores
+  pinMode(SENSOR_IZQ, INPUT);
+  pinMode(SENSOR_DER, INPUT);
+
+  // Direccion de motores
+  pinMode(AIN1, OUTPUT);
+  pinMode(AIN2, OUTPUT);
+  pinMode(BIN1, OUTPUT);
+  pinMode(BIN2, OUTPUT);
+
+  // Standby
+  pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, HIGH);
+
+  // PWM ESP32
+  ledcAttach(PWMA, FRECUENCIA_PWM, RESOLUCION_PWM);
+  ledcAttach(PWMB, FRECUENCIA_PWM, RESOLUCION_PWM);
+
+  detener();
+}
+
+void loop() {
+
+  bool izquierdaEnLinea =
+    digitalRead(SENSOR_IZQ) == SENSOR_EN_LINEA;
+
+  bool derechaEnLinea =
+    digitalRead(SENSOR_DER) == SENSOR_EN_LINEA;
+
+  // SENSOR IZQUIERDO DETECTA NEGRO
+  if (izquierdaEnLinea && !derechaEnLinea) {
+
+    izquierda();
+
+  }
+
+  // SENSOR DERECHO DETECTA NEGRO
+  else if (derechaEnLinea && !izquierdaEnLinea) {
+
+    derecha();
+
+  }
+
+  // AMBOS SENSORES EN BLANCO
+  else if (!izquierdaEnLinea && !derechaEnLinea) {
+
+    adelante();
+
+  }
+
+  // AMBOS SENSORES EN NEGRO
+  else {
+
+    detener();
+
+  }
+}
+
+// ==========================================
+// MOVIMIENTOS
+// ==========================================
+
+void adelante() {
+  mover(VELOCIDAD, VELOCIDAD);
+}
+
+void izquierda() {
+  mover(VELOCIDAD_GIRO, VELOCIDAD);
+}
+
+void derecha() {
+  mover(VELOCIDAD, VELOCIDAD_GIRO);
+}
+
+void detener() {
+  mover(0, 0);
+}
+
+// ==========================================
+// CONTROL DE MOTORES
+// ==========================================
+
+void mover(int velocidadIzq, int velocidadDer) {
+
+  controlarMotor(velocidadIzq, PWMA, AIN1, AIN2);
+
+  controlarMotor(velocidadDer, PWMB, BIN1, BIN2);
+}
+
+void controlarMotor(int velocidad, int pwm, int pin1, int pin2) {
+
+  velocidad = constrain(velocidad, -255, 255);
+
+  if (velocidad > 0) {
+
+    digitalWrite(pin1, HIGH);
+    digitalWrite(pin2, LOW);
+
+  }
+
+  else if (velocidad < 0) {
+
+    digitalWrite(pin1, LOW);
+    digitalWrite(pin2, HIGH);
+
+  }
+
+  else {
+
+    digitalWrite(pin1, LOW);
+    digitalWrite(pin2, LOW);
+
+  }
+
+  ledcWrite(pwm, abs(velocidad));
+}

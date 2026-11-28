@@ -1,0 +1,84 @@
+// Seguidor de linea sencillo: Arduino Uno + TB6612FNG + 2 sensores digitales.
+
+// Sensores: izquierdo y derecho.
+const int SENSOR_IZQ = 2;
+const int SENSOR_DER = 3;
+
+// TB6612FNG: canal A para el motor izquierdo y canal B para el derecho.
+const int PWMA = 5;
+const int AIN1 = 7;
+const int AIN2 = 8;
+const int PWMB = 6;
+const int BIN1 = 9;
+const int BIN2 = 10;
+const int STBY = 4;
+
+// Muchos modulos dan LOW al detectar la linea negra. Cambia a HIGH si el tuyo
+// entrega HIGH cuando detecta la linea.
+const int SENSOR_EN_LINEA = LOW;
+
+const int VELOCIDAD = 150;      // Rango PWM: 0 a 255
+const int VELOCIDAD_GIRO = 80;
+
+void setup() {
+  pinMode(SENSOR_IZQ, INPUT);
+  pinMode(SENSOR_DER, INPUT);
+
+  pinMode(PWMA, OUTPUT);
+  pinMode(AIN1, OUTPUT);
+  pinMode(AIN2, OUTPUT);
+  pinMode(PWMB, OUTPUT);
+  pinMode(BIN1, OUTPUT);
+  pinMode(BIN2, OUTPUT);
+  pinMode(STBY, OUTPUT);
+
+  digitalWrite(STBY, HIGH); // Activa el driver
+}
+
+void loop() {
+  bool izquierdaEnLinea = digitalRead(SENSOR_IZQ) == SENSOR_EN_LINEA;
+  bool derechaEnLinea = digitalRead(SENSOR_DER) == SENSOR_EN_LINEA;
+
+  if (izquierdaEnLinea && !derechaEnLinea) {
+    izquierda();
+  } else if (derechaEnLinea && !izquierdaEnLinea) {
+    derecha();
+  } else {
+    adelante(); // Ninguno la detecta: la linea queda entre los sensores
+  }
+}
+
+void adelante() {
+  mover(VELOCIDAD, VELOCIDAD);
+}
+
+void izquierda() {
+  mover(VELOCIDAD_GIRO, VELOCIDAD);
+}
+
+void derecha() {
+  mover(VELOCIDAD, VELOCIDAD_GIRO);
+}
+
+// Velocidad positiva = adelante; negativa = atras; cero = detener el motor.
+void mover(int velocidadIzq, int velocidadDer) {
+  controlarMotor(velocidadIzq, PWMA, AIN1, AIN2);
+  controlarMotor(velocidadDer, PWMB, BIN1, BIN2);
+}
+
+void controlarMotor(int velocidad, int pwm, int pin1, int pin2) {
+  velocidad = constrain(velocidad, -255, 255);
+
+  if (velocidad > 0) {
+    digitalWrite(pin1, HIGH);
+    digitalWrite(pin2, LOW);
+  } else if (velocidad < 0) {
+    digitalWrite(pin1, LOW);
+    digitalWrite(pin2, HIGH);
+  } else {
+    digitalWrite(pin1, LOW);
+    digitalWrite(pin2, LOW);
+  }
+
+  analogWrite(pwm, abs(velocidad));
+}
